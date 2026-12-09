@@ -6,7 +6,7 @@
 # Version definitions (single source of truth)
 # =============================================================================
 %global hyprland_version        0.57.2
-%global hyprland_release        1
+%global hyprland_release        2
 # Commit of the release tag, reported by hyprctl version
 %global hyprland_commit         11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947
 %global hyprland_protocols_ver  0.8.0
@@ -19,7 +19,7 @@
 %global hyprwire_ver            0.3.1
 %global glaze_ver               7.2.0
 %global hyprtoolkit_ver         0.6.0
-# Lua 5.5 (Hyprland requires >= 5.5, Fedora ships 5.4)
+# Lua 5.5 (Hyprland requires >= 5.5, Fedora 44 ships 5.4)
 %global lua_ver                 5.5.1
 # Subpackage versions. Their Release embeds the hyprland build they link against,
 # so every hyprland rebuild also ships rebuilt hyprlock/hypridle.
@@ -188,6 +188,81 @@ hypridle is Hyprland's idle daemon. It monitors user activity and triggers
 actions on inactivity timeouts, such as locking the screen, turning off
 the display, or suspending the system.
 
+# -----------------------------------------------------------------------------
+# Subpackage: hyprland-devel
+# -----------------------------------------------------------------------------
+%package devel
+Summary:        Plugin manager and development files for Hyprland plugins
+Requires:       hyprland%{?_isa} = %{hyprland_version}-%{hyprland_release}%{?dist}
+# Protocol headers for plugins must come from the scanner Hyprland was built with
+Requires:       hyprwayland-scanner-devel = %{hyprwayland_scanner_ver}-%{hyprland_version}.%{hyprland_release}%{?dist}
+# Tools hyprpm runs to configure Hyprland headers and build plugins
+Requires:       cmake
+Requires:       cpio
+Requires:       gcc-c++
+Requires:       git-core
+Requires:       make
+Requires:       pkgconf-pkg-config
+# System libraries required by Hyprland's CMake and by the vendored .pc files
+Requires:       cairo-devel
+Requires:       file-devel
+Requires:       glib2-devel
+Requires:       glslang-devel
+Requires:       hwdata-devel
+Requires:       lcms2-devel
+Requires:       libcanberra-devel
+Requires:       libdisplay-info-devel
+Requires:       libdrm-devel
+Requires:       libeis-devel
+Requires:       libffi-devel
+Requires:       libglvnd-devel
+Requires:       libglvnd-gles
+Requires:       libinput-devel >= 1.29
+Requires:       libjpeg-turbo-devel
+Requires:       libjxl-devel
+Requires:       libpng-devel
+Requires:       librsvg2-devel
+Requires:       libseat-devel
+Requires:       libuuid-devel
+Requires:       libwebp-devel
+Requires:       libXcursor-devel
+Requires:       libxcb-devel
+Requires:       libxkbcommon-devel
+Requires:       libzip-devel
+Requires:       mesa-libEGL-devel
+Requires:       mesa-libgbm-devel
+Requires:       muParser-devel
+Requires:       pango-devel
+Requires:       pixman-devel
+Requires:       pugixml-devel
+Requires:       re2-devel
+Requires:       readline-devel
+Requires:       systemd-devel
+Requires:       tomlplusplus-devel
+Requires:       wayland-devel
+Requires:       wayland-protocols-devel >= 1.35
+Requires:       xcb-util-errors-devel
+Requires:       xcb-util-wm-devel
+
+%description devel
+hyprpm, the Hyprland plugin manager, with the headers, pkg-config and CMake
+files of the vendored Hyprland libraries it needs to build plugins.
+
+# -----------------------------------------------------------------------------
+# Subpackage: hyprwayland-scanner-devel
+# -----------------------------------------------------------------------------
+# Installed system-wide: hyprpm generates protocol headers under sudo, whose PATH
+# skips the vendor prefix. Same name as Fedora's package, so it upgrades it.
+%package -n hyprwayland-scanner-devel
+Version:        %{hyprwayland_scanner_ver}
+Release:        %{hyprland_version}.%{hyprland_release}%{?dist}
+Summary:        Hyprland Wayland protocol scanner
+License:        BSD-3-Clause
+
+%description -n hyprwayland-scanner-devel
+hyprwayland-scanner generates C++ implementations of Wayland protocols
+for Hyprland and its plugins.
+
 %prep
 %autosetup -n Hyprland-%{hyprland_version}
 
@@ -289,28 +364,40 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$VENDOR_PREFIX
 cmake --install build
 popd
 
-# 5) Lua 5.5 (static, -fPIC; linked into Hyprland binary, no runtime dep)
+# 5) Lua 5.5 as private shared libhyprlua, its API renamed to hl_lua_* through luaconf.h.
+# Plugins call Hyprland's Lua, and libinput loads the system Lua (5.4 on Fedora 44) into the
+# same process: with the original names one of them would bind to the other's functions.
 pushd lua-%{lua_ver}
-make MYCFLAGS="-fPIC -fvisibility=hidden" linux %{?_smp_mflags}
+make MYCFLAGS="-fPIC" linux %{?_smp_mflags}
+nm -g --defined-only src/liblua.a | awk '$3 ~ /^(lua_|luaL_|luaopen_)/ {print "#define " $3 " hl_" $3}' | sort -u > hl-rename.h
+sed -i '/^#define luaconf_h/r hl-rename.h' src/luaconf.h
+make clean
+make MYCFLAGS="-fPIC" linux %{?_smp_mflags}
+if nm -g --defined-only src/liblua.a | grep -q ' lua_getfield$'; then echo "Lua API not renamed"; exit 1; fi
+gcc %{build_ldflags} -shared -Wl,-soname,libhyprlua.so.5.5 -o libhyprlua.so.%{lua_ver} \
+  -Wl,--whole-archive src/liblua.a -Wl,--no-whole-archive -lm
 make install INSTALL_TOP="$VENDOR_PREFIX" INSTALL_LIB="$VENDOR_PREFIX/lib64"
+rm "$VENDOR_PREFIX/lib64/liblua.a"
+install -m755 libhyprlua.so.%{lua_ver} "$VENDOR_PREFIX/lib64/"
+ln -s libhyprlua.so.%{lua_ver} "$VENDOR_PREFIX/lib64/libhyprlua.so.5.5"
+ln -s libhyprlua.so.5.5 "$VENDOR_PREFIX/lib64/libhyprlua.so"
 mkdir -p "$VENDOR_PREFIX/lib64/pkgconfig"
 cat > "$VENDOR_PREFIX/lib64/pkgconfig/lua5.5.pc" << EOF
 Name: Lua
 Description: An Extensible Extension Language
 Version: %{lua_ver}
-Libs: -L$VENDOR_PREFIX/lib64 -llua -lm -ldl
+Libs: -L$VENDOR_PREFIX/lib64 -lhyprlua
 Cflags: -I$VENDOR_PREFIX/include
 EOF
 popd
 
 # 6) Hyprland, including start-hyprland (add_subdirectory)
 # BUILD_TESTING off: hyprtester's plugin Makefile doesn't support vendored deps
-# NO_HYPRPM: plugin builds need the vendored headers and .pc files, which aren't shipped
 # RPATH set at build time: patchelf corrupts the ELF program headers
 # Add vendor include path for glaze headers (start-hyprland uses direct #include, not find_package)
 # Hyprland CMakeLists reads these env vars and falls back to "unknown" otherwise (tarball has no .git)
+# No GIT_BRANCH: on "main" hyprpm shallow-clones main only, and release tags may sit on a release branch
 export GIT_TAG="v%{hyprland_version}"
-export GIT_BRANCH="main"
 export GIT_COMMIT_HASH="%{hyprland_commit}"
 export GIT_COMMIT_DATE="$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y-%m-%d)"
 export GIT_DIRTY=""
@@ -320,7 +407,6 @@ cmake -B build \
   -DCMAKE_INSTALL_PREFIX=%{_prefix} \
   -DCMAKE_CXX_FLAGS="$CXXFLAGS -I$VENDOR_PREFIX/include" \
   -DBUILD_TESTING=OFF \
-  -DNO_HYPRPM=ON \
   -DCMAKE_INSTALL_RPATH="$VENDOR_RPATH" \
   -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
   $GL_FLAGS
@@ -369,17 +455,50 @@ VENDOR_DST=%{buildroot}%{_libexecdir}/%{name}/vendor
 install -d "$VENDOR_DST/lib64"
 cp -a "$VENDOR_PREFIX"/lib64/lib*.so* "$VENDOR_DST/lib64/"
 
+# Plugin SDK for hyprpm (hyprland-devel): vendored headers, pkg-config and CMake files
+cp -a "$VENDOR_PREFIX"/include "$VENDOR_DST/"
+cp -a "$VENDOR_PREFIX"/lib64/{pkgconfig,cmake} "$VENDOR_DST/lib64/"
+install -d "$VENDOR_DST/share"
+cp -a "$VENDOR_PREFIX"/share/{pkgconfig,hyprland-protocols} "$VENDOR_DST/share/"
+
+# hyprwayland-scanner goes system-wide (see its subpackage)
+install -Dpm755 "$VENDOR_PREFIX"/bin/hyprwayland-scanner %{buildroot}%{_bindir}/hyprwayland-scanner
+install -d %{buildroot}%{_libdir}/cmake %{buildroot}%{_libdir}/pkgconfig
+mv "$VENDOR_DST"/lib64/cmake/hyprwayland-scanner %{buildroot}%{_libdir}/cmake/
+mv "$VENDOR_DST"/lib64/pkgconfig/hyprwayland-scanner.pc %{buildroot}%{_libdir}/pkgconfig/
+sed -i "s|$VENDOR_PREFIX|%{_prefix}|g" %{buildroot}%{_libdir}/pkgconfig/hyprwayland-scanner.pc
+
+# The .pc and CMake files point at the build prefix: relocate them to the installed one
+SDK_TEXT="$VENDOR_DST/lib64/pkgconfig $VENDOR_DST/lib64/cmake $VENDOR_DST/share/pkgconfig %{buildroot}%{_libdir}/cmake/hyprwayland-scanner"
+grep -rlZ "$VENDOR_PREFIX" $SDK_TEXT | xargs -0 -r sed -i "s|$VENDOR_PREFIX|%{_libexecdir}/%{name}/vendor|g"
+if grep -rn "$(pwd)" $SDK_TEXT %{buildroot}%{_libdir}/pkgconfig/hyprwayland-scanner.pc; then
+  echo "build paths left in SDK files"; exit 1
+fi
+
+# hyprpm runs through a wrapper so its CMake and pkg-config calls find the vendored libraries
+# ahead of Fedora's older hypr* -devel packages
+mv %{buildroot}%{_bindir}/hyprpm %{buildroot}%{_libexecdir}/%{name}/hyprpm
+cat > %{buildroot}%{_bindir}/hyprpm << 'EOF'
+#!/bin/sh
+vendor=%{_libexecdir}/%{name}/vendor
+export PKG_CONFIG_PATH="$vendor/lib64/pkgconfig:$vendor/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export CMAKE_PREFIX_PATH="$vendor${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+exec %{_libexecdir}/%{name}/hyprpm "$@"
+EOF
+chmod 755 %{buildroot}%{_bindir}/hyprpm
+
 # Install hyprlock and hypridle
 DESTDIR=%{buildroot} cmake --install hyprlock-%{hyprlock_version}/build
 DESTDIR=%{buildroot} cmake --install hypridle-%{hypridle_version}/build
 
 # Without RUNPATH the binaries and vendored libs can't find the vendored libs they depend on
-for elf in %{buildroot}%{_bindir}/{Hyprland,hyprctl,start-hyprland,hyprlock,hypridle} "$VENDOR_DST"/lib64/lib*.so.*.*; do
+for elf in %{buildroot}%{_bindir}/{Hyprland,hyprctl,start-hyprland,hyprlock,hypridle} \
+           %{buildroot}%{_libexecdir}/%{name}/hyprpm "$VENDOR_DST"/lib64/lib*.so.*.*; do
   readelf -d "$elf" | grep -q 'NEEDED.*lib\(aquamarine\|hypr\)' || continue
   readelf -d "$elf" | grep -q 'RUNPATH.*/vendor/lib64' || { echo "$elf: no vendor RUNPATH"; exit 1; }
 done
 
-# Plugin development files, unusable without the vendored headers
+# hyprpm installs Hyprland's own headers for the running commit and overwrites hyprland.pc
 rm -rf %{buildroot}%{_includedir}/hyprland %{buildroot}%{_datadir}/pkgconfig/hyprland.pc
 
 %files
@@ -393,7 +512,9 @@ rm -rf %{buildroot}%{_includedir}/hyprland %{buildroot}%{_datadir}/pkgconfig/hyp
 %{_bindir}/start-hyprland
 # Vendored libraries
 %dir %{_libexecdir}/%{name}
-%{_libexecdir}/%{name}/vendor/
+%dir %{_libexecdir}/%{name}/vendor
+%dir %{_libexecdir}/%{name}/vendor/lib64
+%{_libexecdir}/%{name}/vendor/lib64/lib*.so.*
 # Desktop entries
 %{_datadir}/wayland-sessions/hyprland.desktop
 %{_datadir}/wayland-sessions/hyprland-uwsm.desktop
@@ -420,7 +541,31 @@ rm -rf %{buildroot}%{_includedir}/hyprland %{buildroot}%{_datadir}/pkgconfig/hyp
 %{_userunitdir}/hypridle.service
 %{_datadir}/hypr/hypridle.conf
 
+%files devel
+%{_bindir}/hyprpm
+%{_libexecdir}/%{name}/hyprpm
+%{_libexecdir}/%{name}/vendor/include/
+%{_libexecdir}/%{name}/vendor/lib64/lib*.so
+%{_libexecdir}/%{name}/vendor/lib64/pkgconfig/
+%{_libexecdir}/%{name}/vendor/lib64/cmake/
+%{_libexecdir}/%{name}/vendor/share/
+%{_datadir}/bash-completion/completions/hyprpm
+%{_datadir}/fish/vendor_completions.d/hyprpm.fish
+%{_datadir}/zsh/site-functions/_hyprpm
+
+%files -n hyprwayland-scanner-devel
+%license hyprwayland-scanner-%{hyprwayland_scanner_ver}/LICENSE
+%{_bindir}/hyprwayland-scanner
+%{_libdir}/cmake/hyprwayland-scanner/
+%{_libdir}/pkgconfig/hyprwayland-scanner.pc
+
 %changelog
+* Wed Dec 09 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.57.2-2
+- Enable hyprpm: add hyprland-devel with the vendored plugin SDK
+- Add hyprwayland-scanner-devel, needed by hyprpm outside the vendor prefix
+- Stop reporting branch main, so hyprpm can fetch release tags off main
+- Ship vendored Lua (need for f44) as libhyprlua with a hl_-prefixed API, usable by plugins
+
 * Mon Nov 16 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.57.2-1
 - Update to Hyprland 0.57.2 (patch release, drops rtkit)
 - Bump hyprcursor 0.1.13 -> 0.1.14

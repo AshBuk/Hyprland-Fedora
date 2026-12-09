@@ -37,12 +37,21 @@ sudo dnf install hyprland
 # Screen sharing support (recommended)
 sudo dnf install xdg-desktop-portal-hyprland
 
+# Plugins via hyprpm (optional)
+sudo dnf install hyprland-devel
+hyprpm update
+hyprpm add https://github.com/hyprwm/hyprland-plugins
+
 # Update
 sudo dnf upgrade hyprland
 
 # Remove
 sudo dnf remove hyprland xdg-desktop-portal-hyprland
 sudo dnf copr disable ashbuk/Hyprland-Fedora
+
+# If you used plugins: the scanner, and what hyprpm built (not tracked by dnf)
+sudo dnf remove hyprwayland-scanner-devel
+sudo rm -rf /var/cache/hyprpm /usr/share/pkgconfig/hyprland.pc
 ```
 
 ![hyprland-fedora](https://github.com/user-attachments/assets/d6ddaaaa-4964-4804-a2f5-5d9c1f816c6b)
@@ -55,10 +64,12 @@ sudo dnf copr disable ashbuk/Hyprland-Fedora
 | `hyprlock` | Screen lock utility (subpackage, installed with hyprland) |
 | `hypridle` | Idle daemon for lock/sleep on inactivity (subpackage, installed with hyprland) |
 | `xdg-desktop-portal-hyprland` | Portal backend for screen sharing, file dialogs |
+| `hyprland-devel` | `hyprpm` plugin manager with headers of the vendored libraries (optional) |
+| `hyprwayland-scanner-devel` | Protocol scanner used by `hyprpm`, replaces Fedora's older package |
 
 **Vendored libraries** (in `/usr/libexec/hyprland/vendor/`):
 
-libaquamarine, libhyprlang, libhyprutils, libhyprcursor, libhyprgraphics, libhyprwire, libhyprtoolkit
+libaquamarine, libhyprlang, libhyprutils, libhyprcursor, libhyprgraphics, libhyprwire, libhyprtoolkit, libhyprlua (Lua 5.5 with `hl_`-prefixed symbols)
 
 ## Build Details
 

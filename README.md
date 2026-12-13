@@ -14,8 +14,8 @@ Follows **hermetic build principles**:
 
 - **Vendored dependencies** — all Hyprland-specific libraries built from pinned versions
 - **RPATH isolation** — libraries in `/usr/libexec/hyprland/vendor/`, no `LD_LIBRARY_PATH` hacks
-- **Zero ABI conflicts** — no version collisions with system or other COPR packages
-- **Reproducible builds** — same source, same result.
+- **Zero ABI mismatches** — Hyprland and its libraries always come from one build
+- **Pinned builds** — same versions on every machine
 
 ### Why This Repo?
 

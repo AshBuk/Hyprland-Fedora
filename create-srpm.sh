@@ -37,6 +37,8 @@ BUILD_ASSETS_RELEASE=$(parse_spec_global "$HYPRLAND_SPEC" "build_assets_release"
 # Subpackage versions (in hyprland-copr.spec)
 HYPRLOCK_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hyprlock_version")
 HYPRIDLE_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hypridle_version")
+GUIUTILS_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "guiutils_version")
+HYPRPAPER_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hyprpaper_version")
 LUA_VER=$(parse_spec_global "$HYPRLAND_SPEC" "lua_ver")
 
 # Satellite package versions (separate specs)
@@ -92,7 +94,7 @@ echo "=== Downloading sources ==="
 mkdir -p sources
 cd sources
 
-# --- Main package sources (includes subpackages hyprlock, hypridle) ---
+# --- Main package sources (includes subpackages) ---
 download "hyprland-${HYPRLAND_VERSION}.tar.gz" \
     "https://github.com/hyprwm/Hyprland/archive/refs/tags/v${HYPRLAND_VERSION}.tar.gz"
 download "udis86-hyprland.tar.gz" \
@@ -103,6 +105,10 @@ download "hyprlock-${HYPRLOCK_VERSION}.tar.gz" \
     "https://github.com/hyprwm/hyprlock/archive/refs/tags/v${HYPRLOCK_VERSION}.tar.gz"
 download "hypridle-${HYPRIDLE_VERSION}.tar.gz" \
     "https://github.com/hyprwm/hypridle/archive/refs/tags/v${HYPRIDLE_VERSION}.tar.gz"
+download "hyprland-guiutils-${GUIUTILS_VERSION}.tar.gz" \
+    "https://github.com/hyprwm/hyprland-guiutils/archive/refs/tags/v${GUIUTILS_VERSION}.tar.gz"
+download "hyprpaper-${HYPRPAPER_VERSION}.tar.gz" \
+    "https://github.com/hyprwm/hyprpaper/archive/refs/tags/v${HYPRPAPER_VERSION}.tar.gz"
 download "lua-${LUA_VER}.tar.gz" \
     "https://www.lua.org/ftp/lua-${LUA_VER}.tar.gz"
 

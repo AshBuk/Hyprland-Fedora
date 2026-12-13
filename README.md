@@ -7,7 +7,7 @@
 > This is a **personal COPR repository**, not an official Fedora package!  
 > Maintained for personal use and provided as-is.
 
-Source: [hyprland-copr.spec](hyprland-copr.spec) compositor + hyprlock + hypridle,
+Source: [hyprland-copr.spec](hyprland-copr.spec) compositor + hyprlock + hypridle + hyprland-guiutils + hyprpaper,
 [xdg-desktop-portal-hyprland.spec](xdg-desktop-portal-hyprland.spec) portal spec.
 
 Follows **hermetic build principles**:
@@ -37,6 +37,9 @@ sudo dnf install hyprland
 # Screen sharing support (recommended)
 sudo dnf install xdg-desktop-portal-hyprland
 
+# Wallpaper daemon (optional)
+sudo dnf install hyprpaper
+
 # Plugins via hyprpm (optional)
 sudo dnf install hyprland-devel
 hyprpm update
@@ -63,6 +66,8 @@ sudo rm -rf /var/cache/hyprpm /usr/share/pkgconfig/hyprland.pc
 | `hyprland` | Dynamic tiling Wayland compositor (`Hyprland`, `hyprctl`, `start-hyprland`) |
 | `hyprlock` | Screen lock utility (subpackage, installed with hyprland) |
 | `hypridle` | Idle daemon for lock/sleep on inactivity (subpackage, installed with hyprland) |
+| `hyprland-guiutils` | Dialogs Hyprland launches: unresponsive app, permission requests, update screen (subpackage, installed with hyprland) |
+| `hyprpaper` | Wallpaper daemon with IPC (subpackage, optional) |
 | `xdg-desktop-portal-hyprland` | Portal backend for screen sharing, file dialogs |
 | `hyprland-devel` | `hyprpm` plugin manager with headers of the vendored libraries (optional) |
 | `hyprwayland-scanner-devel` | Protocol scanner used by `hyprpm`, replaces Fedora's older package |

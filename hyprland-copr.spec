@@ -6,7 +6,7 @@
 # Version definitions (single source of truth)
 # =============================================================================
 %global hyprland_version        0.57.2
-%global hyprland_release        2
+%global hyprland_release        3
 # Commit of the release tag, reported by hyprctl version
 %global hyprland_commit         11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947
 %global hyprland_protocols_ver  0.8.0
@@ -22,11 +22,15 @@
 # Lua 5.5 (Hyprland requires >= 5.5, Fedora 44 ships 5.4)
 %global lua_ver                 5.5.1
 # Subpackage versions. Their Release embeds the hyprland build they link against,
-# so every hyprland rebuild also ships rebuilt hyprlock/hypridle.
+# so every hyprland rebuild also ships rebuilt subpackages.
 %global hyprlock_version        0.9.7
 %global hyprlock_release        1
 %global hypridle_version        0.1.8
 %global hypridle_release        2
+%global guiutils_version        0.2.2
+%global guiutils_release        1
+%global hyprpaper_version       0.8.5
+%global hyprpaper_release       1
 
 # Release on our GitHub mirror hosting udis86 and glaze
 %global build_assets_release    v0.54-fedora
@@ -70,6 +74,8 @@ Source30:       https://github.com/AshBuk/Hyprland-Fedora/releases/download/%{bu
 # Subpackage sources
 Source40:       https://github.com/hyprwm/hyprlock/archive/refs/tags/v%{hyprlock_version}.tar.gz#/hyprlock-%{hyprlock_version}.tar.gz
 Source41:       https://github.com/hyprwm/hypridle/archive/refs/tags/v%{hypridle_version}.tar.gz#/hypridle-%{hypridle_version}.tar.gz
+Source42:       https://github.com/hyprwm/hyprland-guiutils/archive/refs/tags/v%{guiutils_version}.tar.gz#/hyprland-guiutils-%{guiutils_version}.tar.gz
+Source43:       https://github.com/hyprwm/hyprpaper/archive/refs/tags/v%{hyprpaper_version}.tar.gz#/hyprpaper-%{hyprpaper_version}.tar.gz
 
 # Build dependencies
 BuildRequires:  cmake
@@ -146,6 +152,7 @@ Provides:       hyprland-vendor(hyprwire) = %{hyprwire_ver}
 # Subpackages (installed by default via weak deps, removable individually)
 Recommends:     hyprlock
 Recommends:     hypridle
+Recommends:     hyprland-guiutils
 # Session manager for the hyprland-uwsm.desktop session
 Suggests:       uwsm
 
@@ -153,7 +160,8 @@ Suggests:       uwsm
 Hyprland is a dynamic tiling Wayland compositor with modern Wayland features,
 high customizability, IPC and visual effects.
 
-This is a COPR build for Fedora, with hyprlock and hypridle as subpackages.
+This is a COPR build for Fedora, with hyprlock, hypridle, hyprland-guiutils
+and hyprpaper as subpackages.
 Pinned Hyprland dependencies are built from fixed-version sources and installed
 into a private vendor prefix to avoid polluting system /usr/lib64.
 
@@ -187,6 +195,35 @@ Requires:       hyprland%{?_isa} = %{hyprland_version}-%{hyprland_release}%{?dis
 hypridle is Hyprland's idle daemon. It monitors user activity and triggers
 actions on inactivity timeouts, such as locking the screen, turning off
 the display, or suspending the system.
+
+# -----------------------------------------------------------------------------
+# Subpackage: hyprland-guiutils
+# -----------------------------------------------------------------------------
+%package -n hyprland-guiutils
+Version:        %{guiutils_version}
+Release:        %{guiutils_release}.%{hyprland_version}.%{hyprland_release}%{?dist}
+Summary:        GUI utilities launched by Hyprland
+License:        BSD-3-Clause
+Requires:       hyprland%{?_isa} = %{hyprland_version}-%{hyprland_release}%{?dist}
+
+%description -n hyprland-guiutils
+hyprland-guiutils provides the dialogs and screens Hyprland launches itself:
+the prompt for unresponsive apps and permission requests, the update, welcome
+and donation screens, and the hyprland-run launcher.
+
+# -----------------------------------------------------------------------------
+# Subpackage: hyprpaper
+# -----------------------------------------------------------------------------
+%package -n hyprpaper
+Version:        %{hyprpaper_version}
+Release:        %{hyprpaper_release}.%{hyprland_version}.%{hyprland_release}%{?dist}
+Summary:        Hyprland wallpaper daemon
+License:        BSD-3-Clause
+Requires:       hyprland%{?_isa} = %{hyprland_version}-%{hyprland_release}%{?dist}
+
+%description -n hyprpaper
+hyprpaper is Hyprland's wallpaper daemon. It sets a wallpaper per monitor
+and changes wallpapers at runtime over IPC.
 
 # -----------------------------------------------------------------------------
 # Subpackage: hyprland-devel
@@ -288,6 +325,8 @@ tar -xzf %{SOURCE30}
 # Unpack subpackage sources
 tar -xzf %{SOURCE40}
 tar -xzf %{SOURCE41}
+tar -xzf %{SOURCE42}
+tar -xzf %{SOURCE43}
 
 # Licenses of the vendored code shipped in the package (Lua keeps its own in lua.h)
 mkdir licenses
@@ -423,15 +462,17 @@ cmake -B build \
 cmake --build build --parallel %{_smp_build_ncpus}
 popd
 
-# 8) hypridle (idle daemon, no OpenGL needed)
-pushd hypridle-%{hypridle_version}
-cmake -B build \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=%{_prefix} \
-  -DCMAKE_INSTALL_RPATH="$VENDOR_RPATH" \
-  -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
-cmake --build build --parallel %{_smp_build_ncpus}
-popd
+# 8) hypridle, hyprland-guiutils, hyprpaper (no CMake OpenGL lookup)
+for app in hypridle-%{hypridle_version} hyprland-guiutils-%{guiutils_version} hyprpaper-%{hyprpaper_version}; do
+  pushd $app
+  cmake -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=%{_prefix} \
+    -DCMAKE_INSTALL_RPATH="$VENDOR_RPATH" \
+    -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+  cmake --build build --parallel %{_smp_build_ncpus}
+  popd
+done
 
 %check
 # Tests disabled: hyprtester doesn't support vendored deps
@@ -487,12 +528,14 @@ exec %{_libexecdir}/%{name}/hyprpm "$@"
 EOF
 chmod 755 %{buildroot}%{_bindir}/hyprpm
 
-# Install hyprlock and hypridle
-DESTDIR=%{buildroot} cmake --install hyprlock-%{hyprlock_version}/build
-DESTDIR=%{buildroot} cmake --install hypridle-%{hypridle_version}/build
+# Install subpackages
+for app in hyprlock-%{hyprlock_version} hypridle-%{hypridle_version} \
+           hyprland-guiutils-%{guiutils_version} hyprpaper-%{hyprpaper_version}; do
+  DESTDIR=%{buildroot} cmake --install $app/build
+done
 
 # Without RUNPATH the binaries and vendored libs can't find the vendored libs they depend on
-for elf in %{buildroot}%{_bindir}/{Hyprland,hyprctl,start-hyprland,hyprlock,hypridle} \
+for elf in %{buildroot}%{_bindir}/{Hyprland,hyprctl,start-hyprland,hyprlock,hypridle,hyprpaper,hyprland-*} \
            %{buildroot}%{_libexecdir}/%{name}/hyprpm "$VENDOR_DST"/lib64/lib*.so.*.*; do
   readelf -d "$elf" | grep -q 'NEEDED.*lib\(aquamarine\|hypr\)' || continue
   readelf -d "$elf" | grep -q 'RUNPATH.*/vendor/lib64' || { echo "$elf: no vendor RUNPATH"; exit 1; }
@@ -541,6 +584,19 @@ rm -rf %{buildroot}%{_includedir}/hyprland %{buildroot}%{_datadir}/pkgconfig/hyp
 %{_userunitdir}/hypridle.service
 %{_datadir}/hypr/hypridle.conf
 
+%files -n hyprland-guiutils
+%license hyprland-guiutils-%{guiutils_version}/LICENSE
+%{_bindir}/hyprland-dialog
+%{_bindir}/hyprland-donate-screen
+%{_bindir}/hyprland-run
+%{_bindir}/hyprland-update-screen
+%{_bindir}/hyprland-welcome
+
+%files -n hyprpaper
+%license hyprpaper-%{hyprpaper_version}/LICENSE
+%{_bindir}/hyprpaper
+%{_userunitdir}/hyprpaper.service
+
 %files devel
 %{_bindir}/hyprpm
 %{_libexecdir}/%{name}/hyprpm
@@ -560,6 +616,9 @@ rm -rf %{buildroot}%{_includedir}/hyprland %{buildroot}%{_datadir}/pkgconfig/hyp
 %{_libdir}/pkgconfig/hyprwayland-scanner.pc
 
 %changelog
+* Mon Dec 14 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.57.2-3
+- Add hyprland-guiutils 0.2.2 and hyprpaper 0.8.5 as subpackages
+
 * Wed Dec 09 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.57.2-2
 - Enable hyprpm: add hyprland-devel with the vendored plugin SDK
 - Add hyprwayland-scanner-devel, needed by hyprpm outside the vendor prefix

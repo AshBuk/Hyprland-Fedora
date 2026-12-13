@@ -24,7 +24,6 @@ Fedora 44/45 does not ship Hyprland in official repositories. Existing COPRs rel
 **Technical guarantees:**
 
 - Latest stable Hyprland (updated manually, not auto-tracking git HEAD)
-- Self-contained builds with no external hypr-* package dependencies
 - Clean `dnf repoquery --duplicates` — no parallel-install conflicts
 
 ### Quick Start

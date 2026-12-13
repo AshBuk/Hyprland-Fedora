@@ -679,17 +679,17 @@ rm -rf %{buildroot}%{_includedir}/hyprland %{buildroot}%{_datadir}/pkgconfig/hyp
 * Mon Apr 27 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.3-3
 - Bump aquamarine to 0.11.0
 
-* Sun Apr 06 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.3-2
+* Mon Apr 06 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.3-2
 - Add hyprlock 0.9.3 and hypridle 0.1.7 as subpackages
 - Vendored libs shared with main Hyprland build
 
 * Sun Mar 29 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.3-1
 - Update to Hyprland 0.54.3 (patch release)
 
-* Thu Mar 13 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.2-1
+* Fri Mar 13 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.2-1
 - Update to Hyprland 0.54.2 (patch release)
 
-* Mon Mar 03 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.1-1
+* Tue Mar 03 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.54.1-1
 - Update to Hyprland 0.54.1 (patch release)
 
 * Sat Jan 31 2026 Asher Buk <AshBuk@users.noreply.github.com> - 0.53.3-1

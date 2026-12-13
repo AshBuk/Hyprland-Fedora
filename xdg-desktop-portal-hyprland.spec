@@ -168,6 +168,9 @@ cmake -B build \
   -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
 cmake --build build --parallel %{_smp_build_ncpus}
 
+%check
+# Tests disabled: built with BUILD_TESTING off
+
 %install
 DESTDIR=%{buildroot} cmake --install build
 

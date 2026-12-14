@@ -17,6 +17,8 @@ Follows **hermetic build principles**:
 - **Zero ABI mismatches** — Hyprland and its libraries always come from one build
 - **Pinned builds** — same versions on every machine
 
+System libraries (wayland, mesa, libinput) come from Fedora repos.
+
 ### Why This Repo?
 
 Fedora 44/45 does not ship Hyprland in official repositories. Existing COPRs rely on external package dependencies which can break on version mismatches.
@@ -70,25 +72,6 @@ sudo rm -rf /var/cache/hyprpm /usr/share/pkgconfig/hyprland.pc
 | `hyprland-devel` | `hyprpm` plugin manager with headers of the vendored libraries (optional) |
 | `hyprwayland-scanner-devel` | Protocol scanner used by `hyprpm`, replaces Fedora's older package |
 
-**Vendored libraries** (in `/usr/libexec/hyprland/vendor/`):
+[COPR Repository](https://copr.fedorainfracloud.org/coprs/ashbuk/Hyprland-Fedora/) · [Upstream Hyprland](https://github.com/hyprwm/Hyprland) · [Hyprland Wiki](https://wiki.hyprland.org/) · [Article](https://ashbuk.dev/posts/hyprland-055/) · [MIT](https://github.com/AshBuk/Hyprland-Fedora?tab=MIT-1-ov-file)
 
-libaquamarine, libhyprlang, libhyprutils, libhyprcursor, libhyprgraphics, libhyprwire, libhyprtoolkit, libhyprlua (Lua 5.5 with `hl_`-prefixed symbols)
-
-## Build Details
-
-- Libraries installed to private prefix (`/usr/libexec/hyprland/vendor/`)
-- RPATH set at build time via CMake (not patchelf — avoids ELF corruption)
-- System libraries (wayland, mesa, libinput) from Fedora repos
-
-**License: Build specs and scripts** are **[MIT](https://github.com/AshBuk/Hyprland-Fedora?tab=MIT-1-ov-file)**
-
-## Links
-
-- [COPR Repository](https://copr.fedorainfracloud.org/coprs/ashbuk/Hyprland-Fedora/)
-- [Upstream Hyprland](https://github.com/hyprwm/Hyprland)
-- [Hyprland Wiki](https://wiki.hyprland.org/)
-- [Article](https://ashbuk.dev/posts/hyprland-055/)
-
----
-
-[![Sponsor](https://img.shields.io/badge/Sponsor-💖-pink?style=for-the-badge&logo=github)](https://github.com/sponsors/AshBuk) [![PayPal](https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=R3HZH8DX7SCJG)
+[![Sponsor](https://img.shields.io/badge/Sponsor-💖-pink?style=for-the-badge&logo=github)](https://github.com/sponsors/AshBuk)

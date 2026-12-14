@@ -45,7 +45,7 @@ hyprpm add https://github.com/hyprwm/hyprland-plugins
 sudo dnf upgrade hyprland
 
 # Remove
-sudo dnf remove hyprland xdg-desktop-portal-hyprland
+sudo dnf remove hyprland
 sudo dnf copr disable ashbuk/Hyprland-Fedora
 
 # If you used plugins: the scanner, and what hyprpm built (not tracked by dnf)

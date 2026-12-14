@@ -53,7 +53,7 @@ sudo dnf remove hyprwayland-scanner-devel
 sudo rm -rf /var/cache/hyprpm /usr/share/pkgconfig/hyprland.pc
 ```
 
-![hyprland-fedora](https://github.com/user-attachments/assets/d6ddaaaa-4964-4804-a2f5-5d9c1f816c6b)
+![Hyprland 0.57.2 on Fedora 45 with Hyprland-Fedora packages](https://github.com/user-attachments/assets/29477628-c4f1-4666-83ce-1474dc5759a8)
 
 ### What's Included
 

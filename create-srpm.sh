@@ -39,6 +39,8 @@ HYPRLOCK_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hyprlock_version")
 HYPRIDLE_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hypridle_version")
 GUIUTILS_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "guiutils_version")
 HYPRPAPER_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hyprpaper_version")
+HYPRLAUNCHER_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hyprlauncher_version")
+HYPRSHUTDOWN_VERSION=$(parse_spec_global "$HYPRLAND_SPEC" "hyprshutdown_version")
 LUA_VER=$(parse_spec_global "$HYPRLAND_SPEC" "lua_ver")
 
 # Satellite package versions (separate specs)
@@ -109,6 +111,10 @@ download "hyprland-guiutils-${GUIUTILS_VERSION}.tar.gz" \
     "https://github.com/hyprwm/hyprland-guiutils/archive/refs/tags/v${GUIUTILS_VERSION}.tar.gz"
 download "hyprpaper-${HYPRPAPER_VERSION}.tar.gz" \
     "https://github.com/hyprwm/hyprpaper/archive/refs/tags/v${HYPRPAPER_VERSION}.tar.gz"
+download "hyprlauncher-${HYPRLAUNCHER_VERSION}.tar.gz" \
+    "https://github.com/hyprwm/hyprlauncher/archive/refs/tags/v${HYPRLAUNCHER_VERSION}.tar.gz"
+download "hyprshutdown-${HYPRSHUTDOWN_VERSION}.tar.gz" \
+    "https://github.com/hyprwm/hyprshutdown/archive/refs/tags/v${HYPRSHUTDOWN_VERSION}.tar.gz"
 download "lua-${LUA_VER}.tar.gz" \
     "https://www.lua.org/ftp/lua-${LUA_VER}.tar.gz"
 

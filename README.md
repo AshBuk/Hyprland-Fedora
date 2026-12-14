@@ -7,7 +7,7 @@
 > This is a **personal COPR repository**, not an official Fedora package!  
 > Maintained for personal use and provided as-is.
 
-Source: [hyprland-copr.spec](hyprland-copr.spec) compositor + hyprlock + hypridle + hyprland-guiutils + hyprpaper,
+Source: [hyprland-copr.spec](hyprland-copr.spec) compositor and its subpackages,
 [xdg-desktop-portal-hyprland.spec](xdg-desktop-portal-hyprland.spec) portal spec.
 
 Follows **hermetic build principles**:
@@ -32,9 +32,6 @@ Fedora 44/45 does not ship Hyprland in official repositories. Existing COPRs rel
 # Install
 sudo dnf copr enable ashbuk/Hyprland-Fedora
 sudo dnf install hyprland
-
-# Screen sharing support (recommended)
-sudo dnf install xdg-desktop-portal-hyprland
 
 # Wallpaper daemon (optional)
 sudo dnf install hyprpaper
@@ -67,7 +64,9 @@ sudo rm -rf /var/cache/hyprpm /usr/share/pkgconfig/hyprland.pc
 | `hypridle` | Idle daemon for lock/sleep on inactivity (subpackage, installed with hyprland) |
 | `hyprland-guiutils` | Dialogs Hyprland launches: unresponsive app, permission requests, update screen (subpackage, installed with hyprland) |
 | `hyprpaper` | Wallpaper daemon with IPC (subpackage, optional) |
-| `xdg-desktop-portal-hyprland` | Portal backend for screen sharing, file dialogs |
+| `hyprlauncher` | Application launcher, `SUPER+R` in the default config (subpackage, installed with hyprland) |
+| `hyprshutdown` | Closes apps cleanly on exit, `SUPER+M` in the default config (subpackage, installed with hyprland) |
+| `xdg-desktop-portal-hyprland` | Portal backend for screen sharing, file dialogs (installed with hyprland) |
 | `hyprland-devel` | `hyprpm` plugin manager with headers of the vendored libraries (optional) |
 | `hyprwayland-scanner-devel` | Protocol scanner used by `hyprpm`, replaces Fedora's older package |
 

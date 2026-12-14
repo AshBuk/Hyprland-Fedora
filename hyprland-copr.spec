@@ -509,9 +509,12 @@ popd
 for app in hypridle-%{hypridle_version} hyprland-guiutils-%{guiutils_version} hyprpaper-%{hyprpaper_version} \
            hyprlauncher-%{hyprlauncher_version} hyprshutdown-%{hyprshutdown_version}; do
   pushd $app
+  # rpath-link: resolves libhyprtoolkit's own deps (hyprlang) for apps that don't link them directly;
+  # $LDFLAGS repeated because -DCMAKE_EXE_LINKER_FLAGS replaces the env default
   cmake -B build \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=%{_prefix} \
+    -DCMAKE_EXE_LINKER_FLAGS="$LDFLAGS -Wl,-rpath-link,$VENDOR_PREFIX/lib64" \
     -DCMAKE_INSTALL_RPATH="$VENDOR_RPATH" \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
   cmake --build build --parallel %{_smp_build_ncpus}
